@@ -26,12 +26,12 @@ function tally<T>(items: T[], key: (t: T) => string, value: (t: T) => number): [
 }
 
 export function Stats({ analytics }: { analytics?: boolean }) {
+  const { categories, settings, content } = useApp();
   const [from, setFrom] = useState(''), [to, setTo] = useState('');
   const q = useAsync(async () => {
     const [orders, users, products] = await Promise.all([list<Order>('orders'), list<{ id: string }>('users'), list<Product>('products')]);
     return { orders: orders.sort((a, b) => b.createdAt - a.createdAt), users, products };
   }, []);
-  const { categories } = useApp();
   if (q.error) return <ErrorState message={q.error} retry={q.reload} />;
   if (!q.data) return <Skeleton />;
   const orders = inRange(q.data.orders, from, to);
@@ -54,8 +54,22 @@ export function Stats({ analytics }: { analytics?: boolean }) {
       {panel(analytics ? 'Best sellers' : 'Popular products', <Bars data={popular} />)}
       {analytics && panel('Category revenue (before discounts)', <Bars money data={tally(items, (i) => categories.find((c) => c.id === i.categoryId)?.name ?? 'Other', (i) => i.unitPrice * i.quantity)} />)}
     </div>
+    {!analytics && <Attention products={q.data.products} setup={[
+      ['Add categories', categories.length > 0, '/admin/categories'], ['Publish a product', q.data.products.some((p) => p.published), '/admin/products'],
+      ['Upload a hero image', Boolean(content.heroImage), '/admin/content'], ['Set delivery zones', settings.zones.length > 0, '/admin/settings'],
+      ['Write your delivery and returns policies', Boolean(content.deliveryPolicy && content.returnsPolicy), '/admin/content'], ['Turn on online payment', settings.paystackEnabled, '/admin/settings'],
+    ]} />}
     {!analytics && <><h2 className="text-lg mb-3">Recent orders</h2><Table headings={HEADINGS} rows={orders.slice(0, 8).map(orderRow)} /></>}
   </>;
+}
+
+function Attention({ products, setup }: { products: Product[]; setup: [string, boolean, string][] }) {
+  const low = products.filter((p) => p.published && !p.madeToOrder && !p.variants.some((v) => v.stock != null) && p.stockQuantity <= 3);
+  const todo = setup.filter(([, done]) => !done);
+  return <div className="grid lg:grid-cols-2 gap-4 mb-5">
+    {todo.length > 0 && <section className="card"><h2 className="text-lg mb-2">Finish setting up ({setup.length - todo.length}/{setup.length})</h2><ul>{todo.map(([label, , to]) => <li key={label}><Link className="underline block py-1.5" to={to}>{label}</Link></li>)}</ul></section>}
+    <section className="card"><h2 className="text-lg mb-2">Low stock</h2>{low.length ? <ul>{low.map((p) => <li key={p.id}><Link className="underline block py-1.5" to={`/admin/products/${p.id}/edit`}>{p.name}: {p.stockQuantity} left</Link></li>)}</ul> : <p className="text-sm text-muted">No products are running low.</p>}</section>
+  </div>;
 }
 
 export function Orders() {
