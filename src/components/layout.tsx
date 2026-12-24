@@ -1,8 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Heart, Menu, MessageCircle, Search, ShoppingBag, User } from 'lucide-react';
+import { Heart, Menu, Search, ShoppingBag, User } from 'lucide-react';
 import { useApp } from '../context/app';
 import { api, kes, waLink } from '../lib/utils';
+import { FaFacebookF, FaInstagram, FaTiktok, FaWhatsapp } from 'react-icons/fa6';
+import { CartWhatsApp, FloatingWhatsApp } from './whatsapp';
+import { BottomNav } from './extras';
 import { configured } from '../lib/firebase';
 import { Boundary, Drawer, ErrorState } from './ui';
 import { CartLines } from './shop';
@@ -25,10 +28,6 @@ export function SearchBar({ initial = '', onDone }: { initial?: string; onDone?:
     </form>
   );
 }
-export const WhatsApp = ({ message, label = 'WhatsApp us', className = 'btn btn-line' }: { message: string; label?: string; className?: string }) => {
-  const { settings } = useApp();
-  return <a className={className} href={waLink(settings.whatsapp, message)} target="_blank" rel="noreferrer"><MessageCircle size={16} aria-hidden />{label}</a>;
-};
 export function Newsletter() {
   const [email, setEmail] = useState('');
   const [state, setState] = useState<{ busy?: boolean; msg?: string }>({});
@@ -88,14 +87,15 @@ export function Layout() {
           <CartLines lines={cart} />
           <p className="flex justify-between font-semibold py-4 border-t border-sand"><span>Subtotal</span><span>{kes(cart.reduce((s, l) => s + l.price * l.quantity, 0))}</span></p>
           <Link to="/checkout" className="btn btn-dark w-full mb-2">Checkout</Link>
-          <Link to="/cart" className="btn btn-line w-full">View cart</Link>
+          <Link to="/cart" className="btn btn-line w-full mb-2">View cart</Link>
+          <CartWhatsApp lines={cart} />
         </> : <p className="text-muted">Your cart is empty.</p>}
       </Drawer>
       <main id="main" className="min-h-[60vh]">
         {error && <ErrorState message="We could not load the store." retry={reload} />}
         <Boundary key={pathname}><Outlet /></Boundary>
       </main>
-      <footer className="bg-night text-sand mt-16">
+      <footer className="bg-night text-sand mt-16 pb-16 lg:pb-0">
         <div className="wrap py-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4 text-sm">
           <div><p className="font-serif text-lg text-white tracking-[.18em] mb-3">MAKINNI</p><p>{content.footerText}</p></div>
           <nav aria-label="Categories"><p className="text-white font-medium mb-3">Shop</p>{[['All furniture', '/shop'], ...top.map((c) => [c.name, `/category/${c.slug}`])].map(([l, to]) => <Link key={to} to={to} className="block py-1 hover:underline">{l}</Link>)}</nav>
@@ -103,12 +103,14 @@ export function Layout() {
           <div><p className="text-white font-medium mb-3">Contact</p>
             <a className="block py-1" href={`tel:+${settings.whatsapp}`}>{settings.phone}</a>
             <a className="block py-1 break-all" href={`mailto:${settings.email}`}>{settings.email}</a>
-            <a className="block py-1" href={`https://wa.me/${settings.whatsapp}`} target="_blank" rel="noreferrer">WhatsApp</a>
-            {([['Instagram', settings.instagram], ['Facebook', settings.facebook], ['TikTok', settings.tiktok]] as const).filter(([, u]) => u).map(([l, u]) => <a key={l} className="inline-block py-1 mr-4" href={u} target="_blank" rel="noreferrer">{l}</a>)}
+            <a className="inline-flex items-center gap-2 py-2" href={waLink(settings.whatsapp, 'Hello Makinni Furniture Kenya, I have an enquiry.')} target="_blank" rel="noreferrer"><FaWhatsapp size={20} />Chat on WhatsApp</a>
+            <div className="flex gap-4 pt-2">{([['Instagram', settings.instagram, FaInstagram], ['Facebook', settings.facebook, FaFacebookF], ['TikTok', settings.tiktok, FaTiktok]] as const).filter(([, u]) => u).map(([l, u, Icon]) => <a key={l} aria-label={l} className="p-2 border border-white/20 rounded-full" href={u} target="_blank" rel="noreferrer"><Icon size={18} /></a>)}</div>
           </div>
         </div>
-        <p className="wrap py-4 text-xs border-t border-white/10">© {new Date().getFullYear()} {settings.storeName}</p>
+        <p className="wrap py-4 text-xs border-t border-white/10">© {new Date().getFullYear()} {settings.storeName} · Prices in Kenyan shillings · <button className="underline" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Back to top</button></p>
       </footer>
+      <FloatingWhatsApp />
+      <BottomNav />
     </>
   );
 }
