@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { Mail, MapPin, Phone } from 'lucide-react';
 import { useApp } from '../context/app';
 import { api, img, useSeo } from '../lib/utils';
-import { WhatsApp } from '../components/layout';
+import { WhatsApp } from '../components/whatsapp';
+import { Faq } from '../components/extras';
 import { Feature } from './Home';
 import { Empty, Field } from '../components/ui';
 
@@ -89,9 +90,11 @@ export function Contact() {
         <a className="flex gap-3 items-center break-all" href={`mailto:${settings.email}`}><Mail size={18} />{settings.email}</a>
         <p className="flex gap-3 items-center"><MapPin size={18} />{settings.location}</p>
         {settings.hours && <p className="whitespace-pre-line">{settings.hours}</p>}
-        <WhatsApp message="Hello Makinni Furniture Kenya, I have an inquiry." />
+        <WhatsApp message="Hello Makinni Furniture Kenya, I have an inquiry." label="Chat on WhatsApp" />
+        <div className="grid gap-2 pt-2">{[['Ask about a product', 'I would like to ask about a product.'], ['Delivery question', 'I have a question about delivery.'], ['Order support', 'I need help with my order number: ']].map(([l, m]) => <WhatsApp key={l} label={l} message={`Hello Makinni Furniture Kenya, ${m}`} />)}</div>
       </div>
       <InquiryForm type="contact" />
+      <div className="md:col-span-2"><Faq /></div>
     </div>
   );
 }
