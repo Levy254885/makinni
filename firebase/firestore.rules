@@ -1,0 +1,55 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function role() { return get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.role; }
+    function isStaff() { return signedIn() && exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid)); }
+    function canEdit() { return isStaff() && role() in ['owner', 'editor']; }
+    function canSell() { return isStaff() && role() in ['owner', 'sales']; }
+    function isOwner() { return isStaff() && role() == 'owner'; }
+
+    match /products/{id} {
+      allow read: if resource.data.published == true || isStaff();
+      allow write: if canEdit();
+    }
+    match /categories/{id} {
+      allow read: if resource.data.published == true || isStaff();
+      allow write: if canEdit();
+    }
+    match /homepageContent/{id} { allow read: if true; allow write: if canEdit(); }
+    match /storeSettings/{id}   { allow read: if id == 'public' || isStaff(); allow write: if isOwner(); }
+    match /discounts/{id}       { allow read: if isStaff(); allow write: if canEdit(); }
+    match /media/{id}           { allow read, write: if canEdit(); }
+
+    // Orders are created and changed only by the server (Admin SDK bypasses these rules).
+    match /orders/{id} {
+      allow read: if canSell() || (signedIn() && resource.data.customerId == request.auth.uid);
+      allow write: if false;
+    }
+    match /inquiries/{id} {
+      allow read: if canSell();
+      allow update: if canSell() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notes']);
+      allow create, delete: if false;
+    }
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || canSell();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'email', 'phone', 'addresses', 'createdAt']);
+    }
+    match /wishlists/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+    match /adminUsers/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isOwner());
+      allow list: if isOwner();
+      // Owners manage others; nobody can change their own role. The first owner is made with scripts/make-admin.mjs.
+      allow write: if isOwner() && request.auth.uid != uid;
+    }
+    match /auditLogs/{id} {
+      allow read: if isOwner();
+      allow create: if isStaff() && request.resource.data.actor == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /rateLimits/{id} { allow read, write: if false; }
+  }
+}
