@@ -7,6 +7,7 @@ import { date, kes, useAsync, useSeo } from '../lib/utils';
 import { useApp } from '../context/app';
 import { Empty, ErrorState, Field, Skeleton } from '../components/ui';
 import { Summary, Timeline } from './Commerce';
+import { COUNTIES } from '../lib/counties';
 import type { Address, Order } from '../types';
 
 const friendly = (e: unknown) => {
@@ -100,7 +101,7 @@ export function Account({ view = 'home' }: { view?: 'home' | 'profile' | 'orders
       {view === 'addresses' && <>
         {profile.addresses.map((a, i) => <div key={i} className="card flex justify-between gap-3"><p>{[a.street, a.estate, a.town, a.county].filter(Boolean).join(', ')}</p><button className="underline" onClick={() => confirm('Delete this address?') && void persist({ addresses: profile.addresses.filter((_, n) => n !== i) })}>Delete</button></div>)}
         <form className="card grid sm:grid-cols-2 gap-3" onSubmit={(e) => { const f = form(e) as unknown as Address; void persist({ addresses: [...profile.addresses, { ...f, instructions: f.instructions ?? '' }] }); }}>
-          <Field label="County" name="county" required /><Field label="Town" name="town" required /><Field label="Estate" name="estate" /><Field label="Street or building" name="street" required /><button className="btn btn-dark sm:col-span-2">Add address</button></form>
+          <Field label="County" name="county" as="select" required><option value="">Choose county…</option>{COUNTIES.map((c) => <option key={c}>{c}</option>)}</Field><Field label="Town" name="town" required /><Field label="Estate" name="estate" /><Field label="Street or building" name="street" required /><button className="btn btn-dark sm:col-span-2">Add address</button></form>
       </>}
     </div>
   );
