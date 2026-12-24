@@ -3,6 +3,7 @@ import { useApp } from '../context/app';
 import { img, useSeo } from '../lib/utils';
 import { ProductGrid } from '../components/shop';
 import { Newsletter } from '../components/layout';
+import { Faq, HowToOrder, ServiceStrip } from '../components/extras';
 import { Skeleton } from '../components/ui';
 import type { Block } from '../types';
 
@@ -28,6 +29,7 @@ export default function Home() {
   const best = products.filter((p) => p.bestSeller).slice(0, 4);
   const featured = products.filter((p) => c.featuredProductIds.includes(p.id) || p.featured).slice(0, 4);
   const shelf = best.length ? best : featured;
+  const newest = [...products].sort((a, b) => b.createdAt - a.createdAt).slice(0, 4);
   return (
     <>
       <section className={`relative grid place-items-center text-center min-h-[68vh] ${c.heroImage ? 'text-white' : 'bg-sand'}`}>
@@ -42,6 +44,7 @@ export default function Home() {
         </div>
       </section>
       {c.promo.title && <Link to={c.promo.link || '/shop'} className="block bg-night text-white text-center p-4"><strong className="font-medium">{c.promo.title}</strong> {c.promo.body}</Link>}
+      <ServiceStrip />
       {tiles.length > 0 && (
         <section className="wrap py-12"><h2 className="text-3xl mb-6">Shop by category</h2>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-5">
@@ -63,10 +66,13 @@ export default function Home() {
       <Feature block={c.intro} cta="About Makinni" to="/about" />
       <Feature block={c.collection} cta="View collection" to="/shop" flip />
       {best.length > 0 && featured.length > 0 && <section className="wrap py-10"><h2 className="text-3xl mb-6">Featured pieces</h2><ProductGrid products={featured} /></section>}
+      {newest.length > 0 && <section className="wrap py-10"><h2 className="text-3xl mb-6">New arrivals</h2><ProductGrid products={newest} /></section>}
       <Feature block={c.custom} cta="Request a custom design" to="/custom-furniture" />
       {c.why.length > 0 && <section className="wrap py-12"><h2 className="text-3xl mb-8">Why choose Makinni</h2><div className="grid md:grid-cols-3 gap-8">{c.why.map((w, i) => <div key={i} className="border-t border-accent pt-4"><h3 className="text-xl mb-2">{w.title}</h3><p className="text-muted">{w.body}</p></div>)}</div></section>}
       {c.testimonials.length > 0 && <section className="bg-white py-14"><div className="wrap grid md:grid-cols-3 gap-8">{c.testimonials.map((t, i) => <figure key={i}><blockquote className="font-serif text-xl mb-3">“{t.quote}”</blockquote><figcaption className="text-muted">{t.name}</figcaption></figure>)}</div></section>}
       {c.instagramGallery.length > 0 && <section className="wrap py-12"><h2 className="text-3xl mb-6">On Instagram</h2><div className="grid grid-cols-3 md:grid-cols-6 gap-2">{c.instagramGallery.map((g, i) => <a key={i} href={g.link || settings.instagram} target="_blank" rel="noreferrer"><img src={img(g.image, 400)} alt={g.title || 'Instagram post'} loading="lazy" className="aspect-square object-cover" /></a>)}</div></section>}
+      <HowToOrder />
+      <Faq />
       <Newsletter />
     </>
   );
