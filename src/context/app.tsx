@@ -89,7 +89,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={value}>
       {children}
-      <div role="status" aria-live="polite" className="fixed bottom-4 inset-x-4 z-[60] flex justify-center pointer-events-none">
+      <div role="status" aria-live="polite" className="fixed bottom-20 lg:bottom-4 inset-x-4 z-[60] flex justify-center pointer-events-none">
         {message && <p className="bg-night text-white text-sm px-4 py-3 rounded-sm shadow-lg">{message}</p>}
       </div>
     </Ctx.Provider>
