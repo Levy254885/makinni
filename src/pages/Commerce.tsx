@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useApp } from '../context/app';
 import { api, date, img, kes, useAsync, useSeo } from '../lib/utils';
 import { CartLines, ProductGrid } from '../components/shop';
-import { WhatsApp } from '../components/layout';
+import { CartWhatsApp, WhatsApp } from '../components/whatsapp';
+import { COUNTIES } from '../lib/counties';
 import { Empty, ErrorState, Field, Skeleton } from '../components/ui';
 import { ORDER_STATUSES, type Order, type OrderItem } from '../types';
 
@@ -60,6 +61,7 @@ export function Cart() {
         {quote.error ? <ErrorState message={quote.error} retry={quote.reload} /> : quote.data ? <Summary t={quote.data} /> : <p aria-busy="true">Calculating…</p>}
         {quote.error && code && <button className="underline" onClick={() => setCode('')}>Remove code</button>}
         {quote.error || quote.loading ? <button className="btn btn-dark w-full" disabled>Checkout</button> : <Link to="/checkout" className="btn btn-dark w-full">Checkout</Link>}
+        <CartWhatsApp lines={cart} />
       </aside>
     </div>
   );
@@ -114,7 +116,7 @@ export function Checkout() {
           <Field label="Phone (07… or 01…)" name="phone" type="tel" autoComplete="tel" required pattern="(\+?254|0)?\s?[17][0-9\s]{8,11}" />
         </fieldset>
         <fieldset className="grid sm:grid-cols-2 gap-3"><legend className="font-serif text-xl mb-3">Delivery</legend>
-          <Field label="County" name="county" required /><Field label="Town" name="town" required />
+          <Field label="County" name="county" as="select" required><option value="">Choose county…</option>{COUNTIES.map((c) => <option key={c}>{c}</option>)}</Field><Field label="Town" name="town" required />
           <Field label="Estate" name="estate" /><Field label="Street or building" name="street" required autoComplete="street-address" />
           <div className="sm:col-span-2"><Field label="Additional instructions" name="instructions" as="textarea" /></div>
         </fieldset>
