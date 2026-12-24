@@ -132,8 +132,16 @@ export function Categories() {
     if (products.some((p) => p.categoryId === c.id) || categories.some((x) => x.parentId === c.id)) return alert('Move its products and subcategories first.');
     if (confirm(`Delete ${c.name}?`) && await w.remove('categories', c.id)) q.reload();
   };
+  const starters = async () => {
+    const names = ['Living Room', 'Bedroom', 'Dining Room', 'Office Furniture', 'Storage', 'Custom Furniture'].filter((n) => !categories.some((c) => c.slug === slugify(n)));
+    for (const [i, name] of names.entries()) {
+      const { id, ...data } = { ...fresh(), name, slug: slugify(name), order: categories.length + i + 1 };
+      if (!await w.save('categories', id, data)) break;
+    }
+    q.reload();
+  };
   return <>
-    <Head title="Categories"><button className="btn btn-dark" onClick={() => setEdit(fresh())}>Add category</button></Head>
+    <Head title="Categories"><button className="btn btn-line" disabled={w.busy} onClick={() => void starters()}>Add starter categories</button><button className="btn btn-dark" onClick={() => setEdit(fresh())}>Add category</button></Head>
     {edit && <form key={edit.id} onSubmit={submit} className="card grid md:grid-cols-2 gap-3 mb-5">
       <Field label="Name" required value={edit.name} onChange={(e) => up({ name: e.target.value })} />
       <Field label="Slug" value={edit.slug} onChange={(e) => up({ slug: e.target.value })} />
