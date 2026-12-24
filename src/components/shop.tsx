@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, Minus, Plus, Trash2 } from 'lucide-react';
 import { useApp } from '../context/app';
-import { img, kes } from '../lib/utils';
+import { img, kes, waLink } from '../lib/utils';
+import { FaWhatsapp } from 'react-icons/fa6';
 import type { CartLine, Product } from '../types';
 
 export const Price = ({ price, compare, from }: { price: number; compare?: number | null; from?: boolean }) => (
@@ -22,6 +23,7 @@ export function WishButton({ id, name, className = '' }: { id: string; name: str
 }
 export function ProductCard({ p }: { p: Product }) {
   const [hover, setHover] = useState(false);
+  const { settings } = useApp();
   const image = p.images[hover && p.images[1] ? 1 : 0];
   const swatches = [...new Map(p.variants.filter((v) => v.colourHex).map((v) => [v.colourHex, v.colour])).entries()];
   const prices = p.variants.map((v) => v.price || p.price);
@@ -33,6 +35,7 @@ export function ProductCard({ p }: { p: Product }) {
           {image ? <img src={img(image.url, 600)} alt="" loading="lazy" className="size-full object-cover" /> : <span className="size-full grid place-items-center text-muted text-sm">Photo coming soon</span>}
         </Link>
         {(p.bestSeller || p.availability !== 'in_stock') && <span className="absolute top-2 left-2 bg-sand text-xs px-2 py-1">{p.availability === 'out_of_stock' ? 'Out of stock' : p.availability === 'made_to_order' ? 'Made to order' : 'Best seller'}</span>}
+        {p.compareAtPrice && p.compareAtPrice > p.price ? <span className="absolute top-2 right-2 bg-night text-white text-xs px-2 py-1">−{Math.round((1 - p.price / p.compareAtPrice) * 100)}%</span> : null}
         <WishButton id={p.id} name={p.name} className="absolute bottom-2 right-2" />
       </div>
       <div className="pt-3 text-sm space-y-1">
@@ -40,6 +43,7 @@ export function ProductCard({ p }: { p: Product }) {
         <p className="text-muted truncate">{p.categoryName}</p>
         <Price price={low} compare={p.compareAtPrice} from={prices.some((x) => x !== low)} />
         {swatches.length > 0 && <ul className="flex gap-1.5 pt-1">{swatches.map(([hex, name]) => <li key={hex} title={name} className="size-4 rounded-full border border-black/15" style={{ background: hex }}><span className="sr-only">{name}</span></li>)}</ul>}
+        <a className="inline-flex items-center gap-1.5 min-h-10 text-[#0b7a3b] font-medium" href={waLink(settings.whatsapp, `Hello Makinni Furniture Kenya, I am interested in ${p.name}. Please share more information. ${location.origin}/product/${p.slug}`)} target="_blank" rel="noreferrer" aria-label={`Ask about ${p.name} on WhatsApp`}><FaWhatsapp size={18} />Enquire</a>
       </div>
     </article>
   );
