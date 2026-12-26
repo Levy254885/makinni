@@ -9,10 +9,11 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.api.json",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test tests/pricing.test.ts",
+    "test": "node --experimental-strip-types --test tests/pricing.test.ts tests/limits.test.ts",
     "make-admin": "node scripts/make-admin.mjs"
   },
   "dependencies": {
+    "@vercel/functions": "^3.0.0",
     "firebase": "^11.10.0",
     "firebase-admin": "^13.0.0",
     "lucide-react": "^0.468.0",
