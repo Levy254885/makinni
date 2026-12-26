@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { auth, configured, db, getOne, list, where, limit } from '../lib/firebase';
@@ -25,23 +26,33 @@ const save = (key: string, value: unknown) => { try { localStorage.setItem(key, 
 const same = (a: CartLine, b: CartLine) => a.productId === b.productId && a.variantId === b.variantId;
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const store = useAsync(async () => {
-    const [settings, content, categories, products] = await Promise.all([
-      getOne<Settings>('storeSettings', 'public'),
-      getOne<Content>('homepageContent', 'main'),
-      list<Category>('categories', where('published', '==', true)),
-      // A single cached catalogue read powers filters and search. Revisit past a few hundred products.
-      list<Product>('products', where('published', '==', true), limit(500)),
-    ]);
-    return {
-      settings: { ...defaultSettings, ...settings }, content: { ...defaultContent, ...content },
-      categories: categories.sort((a, b) => a.order - b.order), products,
-    };
-  }, []);
-
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<Role | null>(null);
   const [authReady, setAuthReady] = useState(!configured);
+  const staffView = useLocation().pathname.startsWith('/admin') && role !== null;
+
+  const store = useAsync(async () => {
+    let raw: { settings: Settings | null; content: Content | null; categories: Category[]; products: Product[] };
+    if (!configured) raw = { settings: null, content: null, categories: [], products: [] };
+    else if (staffView) {
+      // Staff need live data, so admin screens read Firestore directly.
+      const [settings, content, categories, products] = await Promise.all([
+        getOne<Settings>('storeSettings', 'public'), getOne<Content>('homepageContent', 'main'),
+        list<Category>('categories', where('published', '==', true)), list<Product>('products', where('published', '==', true), limit(500)),
+      ]);
+      raw = { settings, content, categories, products };
+    } else {
+      // Shoppers share one cached copy. No sign-in header, or the CDN would not cache it.
+      const res = await fetch('/api/catalog');
+      if (!res.ok) throw new Error('Could not load the store.');
+      raw = await res.json();
+    }
+    return {
+      settings: { ...defaultSettings, ...raw.settings }, content: { ...defaultContent, ...raw.content },
+      categories: [...raw.categories].sort((a, b) => a.order - b.order), products: raw.products,
+    };
+  }, [staffView]);
+
   const [cart, setCart] = useState<CartLine[]>(() => stored('mk_cart', []));
   const [wishlist, setWishlist] = useState<string[]>(() => stored('mk_wish', []));
   const [cartOpen, setCartOpen] = useState(false);
